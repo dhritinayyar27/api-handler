@@ -1,0 +1,419 @@
+================================================================================
+ADMIN DASHBOARD API TEST CASES
+================================================================================
+Base URL: /api/v1/admin/dashboard
+Authorization: Bearer <admin_access_token> (ADMIN role required)
+
+================================================================================
+TAB 1: TRAVEL AGENTS LIST
+================================================================================
+
+--------------------------------------------------------------------------------
+GET /travel-agents - List Travel Agents (Paginated)
+--------------------------------------------------------------------------------
+
+✅ CASE 1: Get Travel Agents List (Default)
+Request:
+GET /api/v1/admin/dashboard/travel-agents
+Headers: Authorization: Bearer <admin_token>
+
+Expected: 200 OK
+Response:
+{
+  "users": [
+    {
+      "id": "user-123",
+      "name": "John Agent",
+      "email": "john.agent@example.com",
+      "lastLoginAt": "2026-05-26T10:30:00Z",
+      "dateAdded": "2026-01-15T08:00:00Z",
+      "status": "ACTIVE",
+      "availableActions": ["BLOCK", "ARCHIVE"]
+    }
+  ],
+  "currentPage": 0,
+  "totalPages": 1,
+  "totalElements": 1,
+  "pageSize": 10,
+  "hasNext": false,
+  "hasPrevious": false,
+  "statusCounts": {
+    "total": 5,
+    "active": 3,
+    "blocked": 1,
+    "invited": 1,
+    "archived": 0
+  }
+}
+
+--------------------------------------------------------------------------------
+✅ CASE 2: Get Travel Agents with Pagination
+Request:
+GET /api/v1/admin/dashboard/travel-agents?page=0&size=5
+Headers: Authorization: Bearer <admin_token>
+
+Expected: 200 OK
+
+--------------------------------------------------------------------------------
+✅ CASE 3: Get Travel Agents Including Archived
+Request:
+GET /api/v1/admin/dashboard/travel-agents?showArchived=true
+Headers: Authorization: Bearer <admin_token>
+
+Expected: 200 OK (includes archived users in list)
+
+--------------------------------------------------------------------------------
+❌ CASE 4: Unauthorized Access (No Token)
+Request:
+GET /api/v1/admin/dashboard/travel-agents
+
+Expected: 401 Unauthorized
+{
+  "message": "Unauthorized"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 5: Forbidden Access (Customer Role)
+Request:
+GET /api/v1/admin/dashboard/travel-agents
+Headers: Authorization: Bearer <customer_token>
+
+Expected: 403 Forbidden
+{
+  "message": "Forbidden"
+}
+
+
+================================================================================
+POST /travel-agents - Invite New Travel Agent
+================================================================================
+
+--------------------------------------------------------------------------------
+✅ CASE 6: Invite Travel Agent Successfully
+Request:
+POST /api/v1/admin/dashboard/travel-agents
+Headers: Authorization: Bearer <admin_token>
+Body:
+{
+  "email": "new.agent@example.com"
+}
+
+Expected: 201 Created
+{
+  "success": true,
+  "message": "Travel Agent invited successfully. Invitation email sent to new.agent@example.com",
+  "userId": null,
+  "email": "new.agent@example.com"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 7: Invite with Invalid Email Format
+Request:
+POST /api/v1/admin/dashboard/travel-agents
+Body:
+{
+  "email": "invalid-email"
+}
+
+Expected: 400 Bad Request
+{
+  "message": "Invalid email format"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 8: Invite Existing User
+Request:
+POST /api/v1/admin/dashboard/travel-agents
+Body:
+{
+  "email": "existing.user@example.com"
+}
+
+Expected: 400 Bad Request
+{
+  "error": "User with this email already exists"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 9: Invite Already Invited Email
+Request:
+POST /api/v1/admin/dashboard/travel-agents
+Body:
+{
+  "email": "already.invited@example.com"
+}
+
+Expected: 400 Bad Request
+{
+  "error": "User with this email has already been invited"
+}
+
+
+================================================================================
+PATCH /travel-agents/{userId}/status - Update Travel Agent Status
+================================================================================
+
+--------------------------------------------------------------------------------
+✅ CASE 10: Block Travel Agent
+Request:
+PATCH /api/v1/admin/dashboard/travel-agents/user-123/status
+Headers: Authorization: Bearer <admin_token>
+Body:
+{
+  "action": "BLOCK"
+}
+
+Expected: 200 OK
+{
+  "success": true,
+  "message": "Travel Agent blocked successfully",
+  "userId": "user-123",
+  "email": "john.agent@example.com"
+}
+
+--------------------------------------------------------------------------------
+✅ CASE 11: Activate Travel Agent (Unblock)
+Request:
+PATCH /api/v1/admin/dashboard/travel-agents/user-123/status
+Body:
+{
+  "action": "ACTIVATE"
+}
+
+Expected: 200 OK
+{
+  "success": true,
+  "message": "Travel Agent activated successfully",
+  "userId": "user-123",
+  "email": "john.agent@example.com"
+}
+
+--------------------------------------------------------------------------------
+✅ CASE 12: Archive Travel Agent
+Request:
+PATCH /api/v1/admin/dashboard/travel-agents/user-123/status
+Body:
+{
+  "action": "ARCHIVE"
+}
+
+Expected: 200 OK
+{
+  "success": true,
+  "message": "Travel Agent archived successfully",
+  "userId": "user-123",
+  "email": "john.agent@example.com"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 13: Cannot Activate Archived User
+Request:
+PATCH /api/v1/admin/dashboard/travel-agents/archived-user/status
+Body:
+{
+  "action": "ACTIVATE"
+}
+
+Expected: 400 Bad Request
+{
+  "error": "Cannot activate an archived user. Archived users cannot be restored."
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 14: User Not Found
+Request:
+PATCH /api/v1/admin/dashboard/travel-agents/non-existent-user/status
+Body:
+{
+  "action": "BLOCK"
+}
+
+Expected: 400 Bad Request
+{
+  "error": "User not found"
+}
+
+
+================================================================================
+TAB 2: ADMINS LIST
+================================================================================
+
+--------------------------------------------------------------------------------
+GET /admins - List Admins (Paginated)
+--------------------------------------------------------------------------------
+
+✅ CASE 15: Get Admins List
+Request:
+GET /api/v1/admin/dashboard/admins
+Headers: Authorization: Bearer <admin_token>
+
+Expected: 200 OK
+(Similar structure to Travel Agents list)
+
+--------------------------------------------------------------------------------
+POST /admins - Invite New Admin
+--------------------------------------------------------------------------------
+
+✅ CASE 16: Invite Admin Successfully
+Request:
+POST /api/v1/admin/dashboard/admins
+Headers: Authorization: Bearer <admin_token>
+Body:
+{
+  "email": "new.admin@example.com"
+}
+
+Expected: 201 Created
+{
+  "success": true,
+  "message": "Admin invited successfully. Invitation email sent to new.admin@example.com",
+  "userId": null,
+  "email": "new.admin@example.com"
+}
+
+--------------------------------------------------------------------------------
+PATCH /admins/{userId}/status - Update Admin Status
+--------------------------------------------------------------------------------
+
+❌ CASE 17: Cannot Block Yourself
+Request:
+PATCH /api/v1/admin/dashboard/admins/current-admin-id/status
+Body:
+{
+  "action": "BLOCK"
+}
+
+Expected: 400 Bad Request
+{
+  "error": "Cannot block your own account"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 18: Cannot Archive Yourself
+Request:
+PATCH /api/v1/admin/dashboard/admins/current-admin-id/status
+Body:
+{
+  "action": "ARCHIVE"
+}
+
+Expected: 400 Bad Request
+{
+  "error": "Cannot archive your own account"
+}
+
+
+================================================================================
+TAB 3: REPORTS
+================================================================================
+
+--------------------------------------------------------------------------------
+GET /reports - Dashboard Statistics
+--------------------------------------------------------------------------------
+
+✅ CASE 19: Get Dashboard Statistics
+Request:
+GET /api/v1/admin/dashboard/reports
+Headers: Authorization: Bearer <admin_token>
+
+Expected: 200 OK
+{
+  "travelAgentStats": {
+    "total": 15,
+    "active": 10,
+    "blocked": 2,
+    "invited": 3,
+    "archived": 0
+  },
+  "adminStats": {
+    "total": 5,
+    "active": 4,
+    "blocked": 0,
+    "invited": 1,
+    "archived": 0
+  },
+  "bookingStats": {
+    "totalBookings": 150,
+    "pendingBookings": 20,
+    "confirmedBookings": 100,
+    "cancelledBookings": 10,
+    "completedBookings": 20
+  },
+  "tourStats": {
+    "totalTours": 50,
+    "activeTours": 45,
+    "upcomingTourInstances": 30
+  }
+}
+
+
+================================================================================
+INVITED USERS MANAGEMENT
+================================================================================
+
+--------------------------------------------------------------------------------
+DELETE /invited-users - Remove Invited User
+--------------------------------------------------------------------------------
+
+✅ CASE 20: Delete Invited User
+Request:
+DELETE /api/v1/admin/dashboard/invited-users?email=pending@example.com
+Headers: Authorization: Bearer <admin_token>
+
+Expected: 200 OK
+{
+  "success": true,
+  "message": "Invited user removed successfully",
+  "userId": null,
+  "email": "pending@example.com"
+}
+
+--------------------------------------------------------------------------------
+❌ CASE 21: Invited User Not Found
+Request:
+DELETE /api/v1/admin/dashboard/invited-users?email=notfound@example.com
+
+Expected: 400 Bad Request
+{
+  "error": "Invited user not found with email: notfound@example.com"
+}
+
+
+================================================================================
+HTTP STATUS CODES SUMMARY
+================================================================================
+200 OK              - Successful GET/PATCH/DELETE operations
+201 Created         - Successful POST (invite user)
+400 Bad Request     - Validation errors, invalid actions
+401 Unauthorized    - Missing or invalid token
+403 Forbidden       - Non-admin trying to access admin endpoints
+404 Not Found       - Resource not found
+
+================================================================================
+USER STATUS STATE TRANSITIONS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                             │
+│   ┌──────────┐     Accept Invitation    ┌──────────┐                       │
+│   │ INVITED  │ ─────────────────────────▶│  ACTIVE  │                       │
+│   └────┬─────┘                           └────┬─────┘                       │
+│        │                                      │                             │
+│        │ Archive                         Block│   │Unblock                  │
+│        │                                      ▼   │                         │
+│        │                                ┌──────────┐                        │
+│        │                                │ BLOCKED  │                        │
+│        │                                └────┬─────┘                        │
+│        │                                     │                              │
+│        │         Archive                     │ Archive                      │
+│        │                                     │                              │
+│        ▼                                     ▼                              │
+│   ┌────────────────────────────────────────────────┐                       │
+│   │                  ARCHIVED                       │                       │
+│   │         (Cannot be restored)                    │                       │
+│   └────────────────────────────────────────────────┘                       │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+
